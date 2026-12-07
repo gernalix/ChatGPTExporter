@@ -5,6 +5,7 @@ import { ChatGptCaptureEngine } from "../chatgpt/capture-engine";
 import { auditArchive, type ArchiveAuditReport } from "../chatgpt/audit";
 import { ControlledTransport } from "../core/request-control";
 import { ensureDirectoryPermission, loadDirectoryHandle, saveDirectoryHandle } from "./handle-store";
+import { openParentDirectoryPicker } from "./directory-picker";
 import { BridgeResponseError, RuntimeApiTransport, type FindTabResult } from "./protocol";
 
 const chooseButton = element<HTMLButtonElement>("choose-directory");
@@ -40,7 +41,7 @@ let verifiedWorkspaces: DiscoveredWorkspace[] = [];
 let inventoryConfirmed = false;
 let activeController: ControlledTransport | undefined;
 
-chooseButton.addEventListener("click", () => void chooseDirectory());
+chooseButton.addEventListener("click", chooseDirectory);
 openButton.addEventListener("click", () => void chrome.tabs.create({ url: "https://chatgpt.com/" }));
 findButton.addEventListener("click", () => void findTabAndWorkspaces());
 preflightButton.addEventListener("click", () => void preflightWorkspace());
@@ -79,23 +80,16 @@ async function restoreDirectory(): Promise<void> {
   }
 }
 
-async function chooseDirectory(): Promise<void> {
+function chooseDirectory(): void {
   if (verifiedWorkspaces.length === 0) {
     setStatus("Verify one or more workspaces before choosing their parent archive directory.", "error");
     return;
   }
-  try {
-    if (directoryHandle && await ensureDirectoryPermission(directoryHandle, true)) {
-      enableSelectedDirectory(directoryHandle);
-      return;
-    }
-    const selectedHandle = await window.showDirectoryPicker({ id: "chatgpt-exporter-parent", mode: "readwrite" });
+  openParentDirectoryPicker(async (selectedHandle) => {
     directoryHandle = selectedHandle;
     await saveDirectoryHandle(selectedHandle);
     enableSelectedDirectory(selectedHandle);
-  } catch (error) {
-    if (!(error instanceof DOMException && error.name === "AbortError")) showError(error);
-  }
+  }, () => setStatus("Directory selection cancelled.", "ready"), showError);
 }
 
 function enableSelectedDirectory(handle: FileSystemDirectoryHandle): void {

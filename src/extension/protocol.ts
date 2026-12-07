@@ -63,7 +63,13 @@ export class RuntimeApiTransport implements ChatGptTransport {
         timeoutMs,
       },
     };
-    const response = await chrome.runtime.sendMessage<typeof message, ApiResponse>(message);
+    const response = await new Promise<ApiResponse>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("Extension background did not respond to the ChatGPT request.")), timeoutMs + 15_000);
+      chrome.runtime.sendMessage<typeof message, ApiResponse>(message).then(
+        (value) => { clearTimeout(timer); resolve(value); },
+        (error) => { clearTimeout(timer); reject(error); },
+      );
+    });
     if (!response.ok) throw new BridgeResponseError(response);
     return response;
   }

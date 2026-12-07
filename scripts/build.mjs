@@ -12,6 +12,7 @@ const entries = {
   "service-worker": "src/extension/service-worker.ts",
   "page-bridge": "src/extension/page-bridge.ts",
   "content-relay": "src/extension/content-relay.ts",
+  "content-control": "src/extension/content-control.ts",
   dashboard: "src/extension/dashboard.ts",
 };
 
